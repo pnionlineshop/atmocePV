@@ -1,0 +1,1388 @@
+[
+    {
+        "id": "f0a7c2d91e4b6301",
+        "type": "tab",
+        "label": "TAD PV - Modbus TCP",
+        "disabled": false,
+        "info": "Monitorizare locală, read-only, pentru ATMOCE MG100 / MC100 / MC100-T, cu istoric și rapoarte locale TAD PV. Necesită node-red-contrib-modbus, node-red-dashboard și node-red-node-sqlite."
+    },
+    {
+        "id": "c9e2b3814f6a7001",
+        "type": "comment",
+        "z": "f0a7c2d91e4b6301",
+        "name": "CONFIGURARE ÎNAINTE DE DEPLOY",
+        "info": "1. În Atmozen activați Modbus TCP: Settings > 3rd Party System.\n2. Editați nodul de configurare «ATMOCE Gateway (SCHIMBĂ IP)» și introduceți IP-ul local al gateway-ului.\n3. Port implicit: 502; Unit ID implicit: 1. Dacă instalatorul a schimbat Unit ID, modificați-l și în cele patru noduri Modbus Read.\n4. Flow-ul este numai pentru citire (FC03) și nu scrie registre în sistemul fotovoltaic.\n5. Adresele sunt cele directe din documentația ATMOCE: 60066, 60089, 60160 etc.\n6. Interfața este configurată pentru MC100 monofazat; fazele L2 și L3 nu sunt afișate.\n7. Pentru istoricul local instalați node-red-node-sqlite. Baza «tad-pv-history.sqlite» salvează un eșantion pe minut și păstrează automat ultimii 3 ani.\n8. Recomandat: rezervare DHCP/IP static și acces numai din LAN/VLAN de automatizare.",
+        "x": 250,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "l100000000000001",
+        "type": "ui_template",
+        "z": "f0a7c2d91e4b6301",
+        "group": "",
+        "name": "Logo TAD în bara superioară",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "format": "<style>\nbody.nr-dashboard-theme md-toolbar .md-toolbar-tools h1[node-id=\"t100000000000001\"] {\n    color: transparent !important;\n    font-size: 0 !important;\n    text-indent: -9999px;\n    overflow: hidden;\n    width: 64px !important;\n    min-width: 64px !important;\n    height: 60px !important;\n    margin: 2px 0 !important;\n    flex: 0 0 64px !important;\n    background-image: url('data:image/png;base64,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');\n    background-repeat: no-repeat;\n    background-position: center;\n    background-size: contain;\n}\n@media (max-width: 599px) {\n    body.nr-dashboard-theme md-toolbar .md-toolbar-tools h1[node-id=\"t100000000000001\"] {\n        width: 50px !important;\n        min-width: 50px !important;\n        height: 46px !important;\n        margin: 1px 0 !important;\n        flex-basis: 50px !important;\n    }\n}\n</style>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "global",
+        "className": "",
+        "x": 520,
+        "y": 40,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60001",
+        "type": "modbus-read",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Puteri și stare 60066-60078",
+        "topic": "atmoce/live",
+        "showStatusActivities": false,
+        "logIOActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "60066",
+        "quantity": "13",
+        "rate": "2",
+        "rateUnit": "s",
+        "delayOnStart": false,
+        "enableDeformedMessages": false,
+        "startDelayTime": "",
+        "server": "b7c8d9e0f1a20001",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "x": 220,
+        "y": 120,
+        "wires": [
+            [
+                "d1e2f3a4b5c60001"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "d1e2f3a4b5c60001",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Decodare puteri/stare (Big Endian)",
+        "func": "const r = Array.isArray(msg.payload) ? msg.payload : msg.payload?.data;\nif (!Array.isArray(r) || r.length < 13) {\n    node.warn(\"Răspuns ATMOCE incomplet pentru blocul 60066\");\n    return null;\n}\n\nfunction u32(i) {\n    return ((r[i] & 0xffff) * 65536) + (r[i + 1] & 0xffff);\n}\nfunction i32(i) {\n    const v = u32(i);\n    return v > 0x7fffffff ? v - 0x100000000 : v;\n}\n\nconst stationMap = {0: \"Normal\", 1: \"Defect\"};\nconst batteryStatusMap = {1: \"Încărcare\", 2: \"Descărcare\", 99: \"Repaus\"};\nconst modeMap = {1: \"Autoconsum\", 2: \"TOU\", 10: \"Control la distanță\"};\n\nconst station = stationMap[r[0]] ?? `Necunoscut (${r[0]})`;\nconst batteryStatus = batteryStatusMap[r[1]] ?? `Necunoscut (${r[1]})`;\nconst mode = modeMap[r[2]] ?? `Necunoscut (${r[2]})`;\nconst pv = u32(3);\nconst battery = i32(5);\nconst grid = i32(7);\n\n// Balanță monofazată ATMOCE:\n// rețea > 0 = import, rețea < 0 = export;\n// starea bateriei stabilește sensul, indiferent de semnul brut al puterii.\nlet batteryToHouse = 0;\nif (r[1] === 1) batteryToHouse = -Math.abs(battery);      // încărcare\nelse if (r[1] === 2) batteryToHouse = Math.abs(battery);  // descărcare\n\nconst houseRaw = pv + grid + batteryToHouse;\nconst house = Math.max(0, Math.round(houseRaw));\nconst nowMs = Date.now();\nconst seen = new Date(nowMs).toLocaleString(\"ro-RO\");\n\nflow.set(\"atmoce_last_seen\", nowMs);\n\nreturn [\n    {payload: pv},\n    {payload: battery},\n    {payload: grid},\n    {payload: station},\n    {payload: batteryStatus},\n    {payload: mode},\n    {topic: \"PV\", payload: pv},\n    {topic: \"Baterie\", payload: battery},\n    {topic: \"Rețea\", payload: grid},\n    {payload: seen},\n    {payload: house / 1000},\n    {topic: \"Casă\", payload: house},\n    {payload: {\n        ts: Math.floor(nowMs / 1000),\n        pv_w: pv,\n        battery_w: battery,\n        grid_w: grid,\n        house_w: house,\n        battery_state: r[1]\n    }}\n];",
+        "outputs": 13,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 120,
+        "wires": [
+            [
+                "u100000000000001"
+            ],
+            [
+                "u100000000000002"
+            ],
+            [
+                "u100000000000003"
+            ],
+            [
+                "u100000000000004"
+            ],
+            [
+                "u100000000000005"
+            ],
+            [
+                "u100000000000006"
+            ],
+            [
+                "u100000000000007"
+            ],
+            [
+                "u100000000000007"
+            ],
+            [
+                "u100000000000007"
+            ],
+            [
+                "u100000000000008"
+            ],
+            [
+                "u100000000000009"
+            ],
+            [
+                "u100000000000007"
+            ],
+            [
+                "s100000000000002"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60002",
+        "type": "modbus-read",
+        "z": "f0a7c2d91e4b6301",
+        "name": "L1 și SOC 60089-60095",
+        "topic": "atmoce/phases",
+        "showStatusActivities": false,
+        "logIOActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "60089",
+        "quantity": "7",
+        "rate": "2",
+        "rateUnit": "s",
+        "delayOnStart": false,
+        "enableDeformedMessages": false,
+        "startDelayTime": "",
+        "server": "b7c8d9e0f1a20001",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "x": 210,
+        "y": 240,
+        "wires": [
+            [
+                "d1e2f3a4b5c60002"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "d1e2f3a4b5c60002",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Decodare L1/SOC monofazat",
+        "func": "const r = Array.isArray(msg.payload) ? msg.payload : msg.payload?.data;\nif (!Array.isArray(r) || r.length < 7) {\n    node.warn(\"Răspuns ATMOCE incomplet pentru blocul 60089\");\n    return null;\n}\n\nfunction i16(v) {\n    v &= 0xffff;\n    return v > 0x7fff ? v - 0x10000 : v;\n}\n\n// Se citesc 7 registre deoarece SOC este la 60095,\n// dar pentru instalația monofazată sunt afișate numai L1 și SOC.\nreturn [\n    {payload: r[0] / 10},\n    {payload: i16(r[1]) / 100},\n    {payload: r[6]}\n];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 510,
+        "y": 240,
+        "wires": [
+            [
+                "u200000000000001"
+            ],
+            [
+                "u200000000000002"
+            ],
+            [
+                "u200000000000007"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60003",
+        "type": "modbus-read",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Contoare energie 60160-60189",
+        "topic": "atmoce/energy",
+        "showStatusActivities": false,
+        "logIOActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "60160",
+        "quantity": "30",
+        "rate": "10",
+        "rateUnit": "s",
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "server": "b7c8d9e0f1a20001",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "x": 220,
+        "y": 360,
+        "wires": [
+            [
+                "d1e2f3a4b5c60003"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "d1e2f3a4b5c60003",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Decodare contoare energie",
+        "func": "const r = Array.isArray(msg.payload) ? msg.payload : msg.payload?.data;\nif (!Array.isArray(r) || r.length < 30) {\n    node.warn(\"Răspuns ATMOCE incomplet pentru blocul 60160\");\n    return null;\n}\n\nfunction u32(i) {\n    return ((r[i] & 0xffff) * 65536) + (r[i + 1] & 0xffff);\n}\nfunction u64(i) {\n    return (BigInt(r[i] & 0xffff) << 48n) |\n           (BigInt(r[i + 1] & 0xffff) << 32n) |\n           (BigInt(r[i + 2] & 0xffff) << 16n) |\n            BigInt(r[i + 3] & 0xffff);\n}\nfunction kwh32(i) { return u32(i) / 100; }\nfunction kwh64(i) { return Number(u64(i)) / 100; }\n\nreturn [\n    {payload: kwh64(0)},\n    {payload: kwh32(4)},\n    {payload: kwh64(6)},\n    {payload: kwh32(10)},\n    {payload: kwh64(12)},\n    {payload: kwh32(16)},\n    {payload: kwh64(18)},\n    {payload: kwh32(22)},\n    {payload: kwh64(24)},\n    {payload: kwh32(28)}\n];",
+        "outputs": 10,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 360,
+        "wires": [
+            [
+                "u300000000000001"
+            ],
+            [
+                "u300000000000002"
+            ],
+            [
+                "u300000000000003"
+            ],
+            [
+                "u300000000000004"
+            ],
+            [
+                "u300000000000005"
+            ],
+            [
+                "u300000000000006"
+            ],
+            [
+                "u300000000000007"
+            ],
+            [
+                "u300000000000008"
+            ],
+            [
+                "u300000000000009"
+            ],
+            [
+                "u300000000000010"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60004",
+        "type": "modbus-read",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Limite baterie 60200-60203",
+        "topic": "atmoce/limits",
+        "showStatusActivities": false,
+        "logIOActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "60200",
+        "quantity": "4",
+        "rate": "30",
+        "rateUnit": "s",
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "server": "b7c8d9e0f1a20001",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "x": 210,
+        "y": 480,
+        "wires": [
+            [
+                "d1e2f3a4b5c60004"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "d1e2f3a4b5c60004",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Decodare limite baterie",
+        "func": "const r = Array.isArray(msg.payload) ? msg.payload : msg.payload?.data;\nif (!Array.isArray(r) || r.length < 4) return null;\nfunction u32(i) {\n    return ((r[i] & 0xffff) * 65536) + (r[i + 1] & 0xffff);\n}\n// Multiplicator ATMOCE: 100; rezultatul de mai jos este în kW.\nreturn [\n    {payload: u32(0) / 100},\n    {payload: u32(2) / 100}\n];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 480,
+        "wires": [
+            [
+                "u400000000000001"
+            ],
+            [
+                "u400000000000002"
+            ]
+        ]
+    },
+    {
+        "id": "e1f2a3b4c5d60001",
+        "type": "catch",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Erori Modbus ATMOCE",
+        "scope": [
+            "a1b2c3d4e5f60001",
+            "a1b2c3d4e5f60002",
+            "a1b2c3d4e5f60003",
+            "a1b2c3d4e5f60004"
+        ],
+        "uncaught": false,
+        "x": 210,
+        "y": 580,
+        "wires": [
+            [
+                "e1f2a3b4c5d60002"
+            ]
+        ]
+    },
+    {
+        "id": "e1f2a3b4c5d60002",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Mesaj eroare comunicație",
+        "func": "const detail = msg.error?.message || msg.error || msg.payload || \"eroare necunoscută\";\nconst text = `Eroare Modbus: ${detail}`;\nreturn [{payload: text}, {payload: text, topic: \"ATMOCE Modbus\"}];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 580,
+        "wires": [
+            [
+                "u100000000000008"
+            ],
+            [
+                "e1f2a3b4c5d60003"
+            ]
+        ]
+    },
+    {
+        "id": "e1f2a3b4c5d60003",
+        "type": "debug",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Jurnal erori ATMOCE",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 760,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "u100000000000001",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g100000000000001",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "name": "Putere PV",
+        "label": "Producție PV",
+        "format": "{{msg.payload | number:0}} W",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "u100000000000002",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g100000000000001",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "name": "Putere baterie",
+        "label": "Putere baterie",
+        "format": "{{msg.payload | number:0}} W",
+        "layout": "row-spread",
+        "className": "",
+        "x": 880,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "u100000000000003",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g100000000000001",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "name": "Putere rețea",
+        "label": "Putere rețea",
+        "format": "{{msg.payload | number:0}} W",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "u100000000000009",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g100000000000001",
+        "order": 4,
+        "width": 3,
+        "height": 1,
+        "name": "Consum instantaneu casă",
+        "label": "Consum casă",
+        "format": "{{msg.payload | number:2}} kW",
+        "layout": "row-spread",
+        "className": "",
+        "x": 890,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "u100000000000004",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 1,
+        "width": 4,
+        "height": 1,
+        "name": "Stare stație",
+        "label": "Stație",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "u100000000000005",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 2,
+        "width": 4,
+        "height": 1,
+        "name": "Stare baterie",
+        "label": "Baterie",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "u100000000000006",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 3,
+        "width": 4,
+        "height": 1,
+        "name": "Mod operare",
+        "label": "Mod baterie",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "u100000000000007",
+        "type": "ui_chart",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Grafic puteri",
+        "group": "g100000000000001",
+        "order": 5,
+        "width": 12,
+        "height": 6,
+        "label": "Puteri instantanee",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "Aștept date de la gateway...",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": "30",
+        "removeOlderPoints": "",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#f6c344",
+            "#3f7cac",
+            "#d1495b",
+            "#2f7d32",
+            "#8e44ad",
+            "#607d8b"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 870,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "u100000000000008",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 4,
+        "width": 12,
+        "height": 1,
+        "name": "Ultima comunicație",
+        "label": "Ultima comunicație",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 890,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "u200000000000001",
+        "type": "ui_gauge",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Tensiune L1",
+        "group": "g200000000000001",
+        "order": 1,
+        "width": 4,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Tensiune L1",
+        "label": "V",
+        "format": "{{value | number:1}}",
+        "min": 180,
+        "max": "260",
+        "colors": [
+            "#d1495b",
+            "#2f7d32",
+            "#d1495b"
+        ],
+        "seg1": "207",
+        "seg2": "253",
+        "diff": false,
+        "className": "",
+        "x": 1090,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "u200000000000002",
+        "type": "ui_gauge",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Curent L1",
+        "group": "g200000000000001",
+        "order": 2,
+        "width": 4,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Curent L1",
+        "label": "A",
+        "format": "{{value | number:2}}",
+        "min": -100,
+        "max": "100",
+        "colors": [
+            "#d1495b",
+            "#2f7d32",
+            "#d1495b"
+        ],
+        "seg1": "-80",
+        "seg2": "80",
+        "diff": false,
+        "className": "",
+        "x": 1090,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "u200000000000007",
+        "type": "ui_gauge",
+        "z": "f0a7c2d91e4b6301",
+        "name": "SOC baterie",
+        "group": "g200000000000001",
+        "order": 3,
+        "width": 4,
+        "height": 4,
+        "gtype": "donut",
+        "title": "SOC baterie",
+        "label": "%",
+        "format": "{{value | number:0}}",
+        "min": 0,
+        "max": "100",
+        "colors": [
+            "#d1495b",
+            "#f6c344",
+            "#2f7d32"
+        ],
+        "seg1": "20",
+        "seg2": "50",
+        "diff": false,
+        "className": "",
+        "x": 1090,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "u300000000000001",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "name": "PV total",
+        "label": "PV total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "u300000000000002",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "name": "PV zilnic",
+        "label": "PV astăzi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "u300000000000003",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "name": "Baterie încărcată total",
+        "label": "Încărcare baterie total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1350,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "u300000000000004",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 4,
+        "width": 6,
+        "height": 1,
+        "name": "Baterie încărcată azi",
+        "label": "Încărcare baterie azi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1340,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "u300000000000005",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 5,
+        "width": 6,
+        "height": 1,
+        "name": "Baterie descărcată total",
+        "label": "Descărcare baterie total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1350,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "u300000000000006",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 6,
+        "width": 6,
+        "height": 1,
+        "name": "Baterie descărcată azi",
+        "label": "Descărcare baterie azi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1340,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "u300000000000007",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 7,
+        "width": 6,
+        "height": 1,
+        "name": "Export total",
+        "label": "Export total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "u300000000000008",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 8,
+        "width": 6,
+        "height": 1,
+        "name": "Export azi",
+        "label": "Export astăzi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "u300000000000009",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 9,
+        "width": 6,
+        "height": 1,
+        "name": "Import total",
+        "label": "Import total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "u300000000000010",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 10,
+        "width": 6,
+        "height": 1,
+        "name": "Import azi",
+        "label": "Import astăzi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "u400000000000001",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 5,
+        "width": 6,
+        "height": 1,
+        "name": "Limită încărcare",
+        "label": "Limită încărcare",
+        "format": "{{msg.payload | number:2}} kW",
+        "layout": "row-spread",
+        "className": "",
+        "x": 880,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "u400000000000002",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 6,
+        "width": 6,
+        "height": 1,
+        "name": "Limită descărcare",
+        "label": "Limită descărcare",
+        "format": "{{msg.payload | number:2}} kW",
+        "layout": "row-spread",
+        "className": "",
+        "x": 880,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "s100000000000001",
+        "type": "inject",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Inițializare bază locală",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.2,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 220,
+        "y": 680,
+        "wires": [
+            [
+                "s100000000000003"
+            ]
+        ]
+    },
+    {
+        "id": "s100000000000002",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Eșantion local la 60 s",
+        "func": "const d = msg.payload || {};\nconst ts = Number(d.ts);\nconst pv = Number(d.pv_w);\nconst battery = Number(d.battery_w);\nconst grid = Number(d.grid_w);\nconst house = Number(d.house_w);\nconst state = Number(d.battery_state);\n\nif (![ts, pv, battery, grid, house, state].every(Number.isFinite)) {\n    node.warn(\"Eșantion TAD PV invalid; înregistrarea a fost ignorată\");\n    return null;\n}\n\nconst last = context.get(\"last_store_ts\") || 0;\nif ((ts - last) < 60) return null;\ncontext.set(\"last_store_ts\", ts);\n\nmsg.topic = \"INSERT OR REPLACE INTO power_history (ts, pv_w, battery_w, grid_w, house_w, battery_state) VALUES (?, ?, ?, ?, ?, ?)\";\nmsg.payload = [\n    Math.trunc(ts),\n    Math.round(pv),\n    Math.round(battery),\n    Math.round(grid),\n    Math.round(house),\n    Math.trunc(state)\n];\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 800,
+        "y": 120,
+        "wires": [
+            [
+                "s100000000000005"
+            ]
+        ]
+    },
+    {
+        "id": "s100000000000003",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Creare tabel istoric",
+        "func": "msg.topic = `CREATE TABLE IF NOT EXISTS power_history (\n    ts INTEGER PRIMARY KEY,\n    pv_w INTEGER NOT NULL,\n    battery_w INTEGER NOT NULL,\n    grid_w INTEGER NOT NULL,\n    house_w INTEGER NOT NULL,\n    battery_state INTEGER NOT NULL\n)`;\ndelete msg.payload;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 460,
+        "y": 680,
+        "wires": [
+            [
+                "s100000000000004"
+            ]
+        ]
+    },
+    {
+        "id": "s100000000000004",
+        "type": "sqlite",
+        "z": "f0a7c2d91e4b6301",
+        "mydb": "db10000000000001",
+        "sqlquery": "msg.topic",
+        "sql": "",
+        "name": "Inițializare TAD PV DB",
+        "x": 700,
+        "y": 680,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "s100000000000005",
+        "type": "sqlite",
+        "z": "f0a7c2d91e4b6301",
+        "mydb": "db10000000000001",
+        "sqlquery": "msg.topic",
+        "sql": "",
+        "name": "Salvare puteri locale",
+        "x": 1030,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "r100000000000001",
+        "type": "ui_dropdown",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Tip perioadă raport",
+        "label": "Perioadă",
+        "tooltip": "Selectează zi, săptămână, lună sau an",
+        "place": "Selectează perioada",
+        "group": "g500000000000001",
+        "order": 1,
+        "width": 4,
+        "height": 1,
+        "passthru": true,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Zi",
+                "value": "day",
+                "type": "str"
+            },
+            {
+                "label": "Săptămână",
+                "value": "week",
+                "type": "str"
+            },
+            {
+                "label": "Lună",
+                "value": "month",
+                "type": "str"
+            },
+            {
+                "label": "An",
+                "value": "year",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "period",
+        "topicType": "str",
+        "className": "",
+        "x": 220,
+        "y": 780,
+        "wires": [
+            [
+                "r100000000000004"
+            ]
+        ]
+    },
+    {
+        "id": "r100000000000002",
+        "type": "ui_date_picker",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Data de referință",
+        "label": "Data",
+        "group": "g500000000000001",
+        "order": 2,
+        "width": 4,
+        "height": 1,
+        "passthru": true,
+        "topic": "date",
+        "topicType": "str",
+        "className": "",
+        "x": 210,
+        "y": 820,
+        "wires": [
+            [
+                "r100000000000004"
+            ]
+        ]
+    },
+    {
+        "id": "r100000000000003",
+        "type": "ui_button",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Generează raport",
+        "group": "g500000000000001",
+        "order": 3,
+        "width": 4,
+        "height": 1,
+        "passthru": false,
+        "label": "Generează raport",
+        "tooltip": "Interoghează istoricul local pentru perioada selectată",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "assessment",
+        "payload": "generate",
+        "payloadType": "str",
+        "topic": "generate",
+        "topicType": "str",
+        "x": 210,
+        "y": 860,
+        "wires": [
+            [
+                "r100000000000004"
+            ]
+        ]
+    },
+    {
+        "id": "r100000000000010",
+        "type": "inject",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Raportul zilei la pornire",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 2,
+        "topic": "generate",
+        "payload": "generate",
+        "payloadType": "str",
+        "x": 230,
+        "y": 900,
+        "wires": [
+            [
+                "r100000000000004"
+            ]
+        ]
+    },
+    {
+        "id": "r100000000000004",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Selectare interval și SQL",
+        "func": "const validPeriods = [\"day\", \"week\", \"month\", \"year\"];\n\nif (msg.topic === \"period\") {\n    const p = String(msg.payload);\n    if (validPeriods.includes(p)) flow.set(\"tadpv_report_period\", p);\n    return null;\n}\n\nif (msg.topic === \"date\") {\n    const d = new Date(msg.payload);\n    if (!Number.isNaN(d.getTime())) flow.set(\"tadpv_report_date\", d.getTime());\n    return null;\n}\n\nconst period = flow.get(\"tadpv_report_period\") || \"day\";\nconst selectedMs = flow.get(\"tadpv_report_date\") || Date.now();\nconst selected = new Date(selectedMs);\nselected.setHours(0, 0, 0, 0);\n\nlet start;\nlet end;\nlet bucket;\nlet label;\n\nif (period === \"week\") {\n    start = new Date(selected);\n    const day = start.getDay();\n    const diffToMonday = day === 0 ? -6 : 1 - day;\n    start.setDate(start.getDate() + diffToMonday);\n    end = new Date(start);\n    end.setDate(end.getDate() + 7);\n    bucket = 1800;\n    const last = new Date(end.getTime() - 1);\n    label = `${start.toLocaleDateString(\"ro-RO\")} – ${last.toLocaleDateString(\"ro-RO\")}`;\n} else if (period === \"month\") {\n    start = new Date(selected.getFullYear(), selected.getMonth(), 1);\n    end = new Date(selected.getFullYear(), selected.getMonth() + 1, 1);\n    bucket = 7200;\n    label = start.toLocaleDateString(\"ro-RO\", {month: \"long\", year: \"numeric\"});\n} else if (period === \"year\") {\n    start = new Date(selected.getFullYear(), 0, 1);\n    end = new Date(selected.getFullYear() + 1, 0, 1);\n    bucket = 86400;\n    label = String(selected.getFullYear());\n} else {\n    start = new Date(selected);\n    end = new Date(start);\n    end.setDate(end.getDate() + 1);\n    bucket = 300;\n    label = start.toLocaleDateString(\"ro-RO\");\n}\n\nconst startTs = Math.floor(start.getTime() / 1000);\nconst endTs = Math.floor(end.getTime() / 1000);\n\nmsg.report = {period, label, startTs, endTs, bucket};\nmsg.topic = `SELECT\n    (CAST((ts - ${startTs}) / ${bucket} AS INTEGER) * ${bucket}) + ${startTs} AS bucket,\n    ROUND(AVG(pv_w), 1) AS pv_w,\n    ROUND(AVG(battery_w), 1) AS battery_w,\n    ROUND(AVG(grid_w), 1) AS grid_w,\n    ROUND(AVG(house_w), 1) AS house_w,\n    ROUND(AVG(CASE WHEN grid_w > 0 THEN grid_w ELSE 0 END), 1) AS import_w,\n    ROUND(AVG(CASE WHEN grid_w < 0 THEN -grid_w ELSE 0 END), 1) AS export_w,\n    MAX(house_w) AS house_max_w,\n    COUNT(*) AS samples\nFROM power_history\nWHERE ts >= ${startTs} AND ts < ${endTs}\nGROUP BY CAST((ts - ${startTs}) / ${bucket} AS INTEGER)\nORDER BY bucket`;\ndelete msg.payload;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 840,
+        "wires": [
+            [
+                "r100000000000005"
+            ]
+        ]
+    },
+    {
+        "id": "r100000000000005",
+        "type": "sqlite",
+        "z": "f0a7c2d91e4b6301",
+        "mydb": "db10000000000001",
+        "sqlquery": "msg.topic",
+        "sql": "",
+        "name": "Citire raport TAD PV",
+        "x": 730,
+        "y": 840,
+        "wires": [
+            [
+                "r100000000000006"
+            ]
+        ]
+    },
+    {
+        "id": "r100000000000006",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Grafic, sumar și CSV",
+        "func": "const rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst cfg = msg.report || {period: \"day\", label: \"-\", bucket: 300};\nconst chart = [{payload: []}];\n\nlet totalSamples = 0;\nlet houseWeighted = 0;\nlet maxHouse = 0;\nlet houseKwh = 0;\nlet pvKwh = 0;\nlet importKwh = 0;\nlet exportKwh = 0;\n\nfor (const row of rows) {\n    const ts = Number(row.bucket) * 1000;\n    const pv = Number(row.pv_w) || 0;\n    const battery = Number(row.battery_w) || 0;\n    const grid = Number(row.grid_w) || 0;\n    const house = Math.max(0, Number(row.house_w) || 0);\n    const imp = Math.max(0, Number(row.import_w) || 0);\n    const exp = Math.max(0, Number(row.export_w) || 0);\n    const count = Math.max(0, Number(row.samples) || 0);\n    const hours = count / 60;\n\n    chart.push({topic: \"PV\", payload: pv, timestamp: ts});\n    chart.push({topic: \"Casă\", payload: house, timestamp: ts});\n    chart.push({topic: \"Rețea\", payload: grid, timestamp: ts});\n    chart.push({topic: \"Baterie\", payload: battery, timestamp: ts});\n\n    totalSamples += count;\n    houseWeighted += house * count;\n    maxHouse = Math.max(maxHouse, Number(row.house_max_w) || house);\n    houseKwh += house * hours / 1000;\n    pvKwh += Math.max(0, pv) * hours / 1000;\n    importKwh += imp * hours / 1000;\n    exportKwh += exp * hours / 1000;\n}\n\nconst summary = {\n    period: cfg.label,\n    points: rows.length,\n    average_house_kw: totalSamples ? houseWeighted / totalSamples / 1000 : 0,\n    maximum_house_kw: maxHouse / 1000,\n    consumption_kwh: houseKwh,\n    production_kwh: pvKwh,\n    import_kwh: importKwh,\n    export_kwh: exportKwh\n};\n\nconst dec = value => Number(value || 0).toFixed(1).replace(\".\", \",\");\nconst csv = [\n    \"Data/Ora;PV mediu [W];Casă mediu [W];Rețea mediu [W];Baterie mediu [W];Eșantioane\",\n    ...rows.map(row => [\n        new Date(Number(row.bucket) * 1000).toLocaleString(\"ro-RO\"),\n        dec(row.pv_w),\n        dec(row.house_w),\n        dec(row.grid_w),\n        dec(row.battery_w),\n        Number(row.samples) || 0\n    ].join(\";\"))\n].join(\"\\r\\n\");\n\nconst dateTag = new Date().toISOString().slice(0, 10);\nconst download = rows.length ? {\n    href: \"data:text/csv;charset=utf-8,%EF%BB%BF\" + encodeURIComponent(csv),\n    filename: `TAD_PV_${cfg.period}_${dateTag}.csv`\n} : {href: \"\", filename: \"\"};\n\nreturn [chart, {payload: summary}, {payload: download}];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 960,
+        "y": 840,
+        "wires": [
+            [
+                "r100000000000007"
+            ],
+            [
+                "r100000000000008"
+            ],
+            [
+                "r100000000000009"
+            ]
+        ]
+    },
+    {
+        "id": "r100000000000007",
+        "type": "ui_chart",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Raport puteri locale",
+        "group": "g500000000000001",
+        "order": 5,
+        "width": 12,
+        "height": 7,
+        "label": "Raport puteri medii",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "DD.MM HH:mm",
+        "interpolate": "linear",
+        "nodata": "Nu există încă date pentru perioada selectată",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": "400",
+        "removeOlderPoints": "",
+        "removeOlderUnit": "86400",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#f6c344",
+            "#2f7d32",
+            "#d1495b",
+            "#3f7cac",
+            "#8e44ad",
+            "#607d8b"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1220,
+        "y": 800,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "r100000000000008",
+        "type": "ui_template",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g500000000000001",
+        "name": "Sumar raport TAD PV",
+        "order": 4,
+        "width": 12,
+        "height": 3,
+        "format": "<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;padding:4px\"><div><small>Perioadă</small><br><b>{{msg.payload.period}}</b></div><div><small>Consum estimat</small><br><b>{{msg.payload.consumption_kwh | number:2}} kWh</b></div><div><small>Producție PV estimată</small><br><b>{{msg.payload.production_kwh | number:2}} kWh</b></div><div><small>Putere medie casă</small><br><b>{{msg.payload.average_house_kw | number:2}} kW</b></div><div><small>Putere maximă casă</small><br><b>{{msg.payload.maximum_house_kw | number:2}} kW</b></div><div><small>Import / Export</small><br><b>{{msg.payload.import_kwh | number:2}} / {{msg.payload.export_kwh | number:2}} kWh</b></div></div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1230,
+        "y": 840,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "r100000000000009",
+        "type": "ui_template",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g500000000000001",
+        "name": "Descărcare CSV",
+        "order": 6,
+        "width": 12,
+        "height": 1,
+        "format": "<div style=\"text-align:right\" ng-if=\"msg.payload.href\"><a class=\"md-button md-raised md-primary\" ng-href=\"{{msg.payload.href}}\" download=\"{{msg.payload.filename}}\">Descarcă raport CSV</a></div><div ng-if=\"!msg.payload.href\">Nu există date de exportat pentru perioada selectată.</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1210,
+        "y": 880,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "h100000000000001",
+        "type": "inject",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Curățare istoric > 3 ani",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "15 3 * * *",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 230,
+        "y": 960,
+        "wires": [
+            [
+                "h100000000000002"
+            ]
+        ]
+    },
+    {
+        "id": "h100000000000002",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "SQL retenție 3 ani",
+        "func": "msg.topic = \"DELETE FROM power_history WHERE ts < strftime('%s','now') - 94608000\";\ndelete msg.payload;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 960,
+        "wires": [
+            [
+                "h100000000000003"
+            ]
+        ]
+    },
+    {
+        "id": "h100000000000003",
+        "type": "sqlite",
+        "z": "f0a7c2d91e4b6301",
+        "mydb": "db10000000000001",
+        "sqlquery": "msg.topic",
+        "sql": "",
+        "name": "Curățare TAD PV DB",
+        "x": 700,
+        "y": 960,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "b7c8d9e0f1a20001",
+        "type": "modbus-client",
+        "name": "ATMOCE Gateway (SCHIMBĂ IP)",
+        "clienttype": "tcp",
+        "bufferCommands": true,
+        "stateLogEnabled": false,
+        "queueLogEnabled": false,
+        "failureLogEnabled": true,
+        "tcpHost": "10.10.1.3",
+        "tcpPort": "502",
+        "tcpType": "DEFAULT",
+        "serialPort": "/dev/ttyUSB0",
+        "serialType": "RTU-BUFFERD",
+        "serialBaudrate": "9600",
+        "serialDatabits": "8",
+        "serialStopbits": "1",
+        "serialParity": "none",
+        "serialConnectionDelay": "100",
+        "serialAsciiResponseStartDelimiter": "0x3A",
+        "unit_id": 1,
+        "commandDelay": 1,
+        "clientTimeout": 1500,
+        "reconnectOnTimeout": true,
+        "reconnectTimeout": 2000,
+        "parallelUnitIdsAllowed": true,
+        "showErrors": false,
+        "showWarnings": true,
+        "showLogs": true
+    },
+    {
+        "id": "g100000000000001",
+        "type": "ui_group",
+        "name": "Flux energie",
+        "tab": "t100000000000001",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "g400000000000001",
+        "type": "ui_group",
+        "name": "Stare sistem",
+        "tab": "t100000000000001",
+        "order": 4,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "g200000000000001",
+        "type": "ui_group",
+        "name": "Rețea și baterie",
+        "tab": "t100000000000001",
+        "order": 2,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "g300000000000001",
+        "type": "ui_group",
+        "name": "Energie",
+        "tab": "t100000000000001",
+        "order": 3,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "g500000000000001",
+        "type": "ui_group",
+        "name": "Rapoarte locale",
+        "tab": "t100000000000001",
+        "order": 5,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "t100000000000001",
+        "type": "ui_tab",
+        "name": "TAD PV",
+        "icon": "wb_sunny",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "db10000000000001",
+        "type": "sqlitedb",
+        "db": "tad-pv-history.sqlite",
+        "mode": "RWC"
+    },
+    {
+        "id": "b5cb0fc5f6965db5",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-modbus": "5.50.0",
+            "node-red-dashboard": "3.6.6",
+            "node-red-node-sqlite": "2.0.1"
+        }
+    }
+]
