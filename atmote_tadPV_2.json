@@ -1,0 +1,914 @@
+[
+    {
+        "id": "f0a7c2d91e4b6301",
+        "type": "tab",
+        "label": "TEST ATMOCE PV - Modbus TCP",
+        "disabled": false,
+        "info": "Monitorizare locală, read-only, pentru ATMOCE MG100 / MC100 / MC100-T. Necesită node-red-contrib-modbus și node-red-dashboard."
+    },
+    {
+        "id": "c9e2b3814f6a7001",
+        "type": "comment",
+        "z": "f0a7c2d91e4b6301",
+        "name": "CONFIGURARE ÎNAINTE DE DEPLOY",
+        "info": "1. În Atmozen activați Modbus TCP: Settings > 3rd Party System.\n2. Editați nodul de configurare «ATMOCE Gateway (SCHIMBĂ IP)» și introduceți IP-ul local al gateway-ului.\n3. Port implicit: 502; Unit ID implicit: 1. Dacă instalatorul a schimbat Unit ID, modificați-l și în cele patru noduri Modbus Read.\n4. Flow-ul este numai pentru citire (FC03) și nu scrie registre.\n5. Adresele sunt cele directe din documentația ATMOCE: 60066, 60089, 60160 etc.\n6. La MC100 monofazat, valorile L2/L3 pot fi zero; MC100-T furnizează toate cele trei faze.\n7. Recomandat: rezervare DHCP/IP static și acces numai din LAN/VLAN de automatizare.",
+        "x": 250,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "a1b2c3d4e5f60001",
+        "type": "modbus-read",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Puteri și stare 60066-60078",
+        "topic": "atmoce/live",
+        "showStatusActivities": false,
+        "logIOActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "60066",
+        "quantity": "13",
+        "rate": "2",
+        "rateUnit": "s",
+        "delayOnStart": false,
+        "enableDeformedMessages": false,
+        "startDelayTime": "",
+        "server": "b7c8d9e0f1a20001",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "x": 220,
+        "y": 120,
+        "wires": [
+            [
+                "d1e2f3a4b5c60001"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "d1e2f3a4b5c60001",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Decodare puteri/stare (Big Endian)",
+        "func": "const r = Array.isArray(msg.payload) ? msg.payload : msg.payload?.data;\nif (!Array.isArray(r) || r.length < 13) {\n    node.warn(\"Răspuns ATMOCE incomplet pentru blocul 60066\");\n    return null;\n}\n\nfunction u32(i) {\n    return ((r[i] & 0xffff) * 65536) + (r[i + 1] & 0xffff);\n}\nfunction i32(i) {\n    const v = u32(i);\n    return v > 0x7fffffff ? v - 0x100000000 : v;\n}\n\nconst stationMap = {0: \"Normal\", 1: \"Defect\"};\nconst batteryStatusMap = {1: \"Încărcare\", 2: \"Descărcare\", 99: \"Repaus\"};\nconst modeMap = {1: \"Autoconsum\", 2: \"TOU\", 10: \"Control la distanță\"};\n\nconst station = stationMap[r[0]] ?? `Necunoscut (${r[0]})`;\nconst batteryStatus = batteryStatusMap[r[1]] ?? `Necunoscut (${r[1]})`;\nconst mode = modeMap[r[2]] ?? `Necunoscut (${r[2]})`;\nconst pv = u32(3);\nconst battery = i32(5);\nconst grid = i32(7);\n\n// Balanță monofazată ATMOCE:\n// rețea > 0 = import, rețea < 0 = export;\n// starea bateriei stabilește sensul, indiferent de semnul brut al puterii.\nlet batteryToHouse = 0;\nif (r[1] === 1) batteryToHouse = -Math.abs(battery);      // încărcare\nelse if (r[1] === 2) batteryToHouse = Math.abs(battery);  // descărcare\n\nconst houseRaw = pv + grid + batteryToHouse;\nconst house = Math.max(0, Math.round(houseRaw));\nconst seen = new Date().toLocaleString(\"ro-RO\");\n\nflow.set(\"atmoce_last_seen\", Date.now());\n\nreturn [\n    {payload: pv},\n    {payload: battery},\n    {payload: grid},\n    {payload: station},\n    {payload: batteryStatus},\n    {payload: mode},\n    {topic: \"PV\", payload: pv},\n    {topic: \"Baterie\", payload: battery},\n    {topic: \"Rețea\", payload: grid},\n    {payload: seen},\n    {payload: house / 1000},\n    {topic: \"Casă\", payload: house}\n];",
+        "outputs": 12,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 120,
+        "wires": [
+            [
+                "u100000000000001"
+            ],
+            [
+                "u100000000000002"
+            ],
+            [
+                "u100000000000003"
+            ],
+            [
+                "u100000000000004"
+            ],
+            [
+                "u100000000000005"
+            ],
+            [
+                "u100000000000006"
+            ],
+            [
+                "u100000000000007"
+            ],
+            [
+                "u100000000000007"
+            ],
+            [
+                "u100000000000007"
+            ],
+            [
+                "u100000000000008"
+            ],
+            [
+                "u100000000000009"
+            ],
+            [
+                "u100000000000007"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60002",
+        "type": "modbus-read",
+        "z": "f0a7c2d91e4b6301",
+        "name": "L1 și SOC 60089-60095",
+        "topic": "atmoce/phases",
+        "showStatusActivities": false,
+        "logIOActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "60089",
+        "quantity": "7",
+        "rate": "2",
+        "rateUnit": "s",
+        "delayOnStart": false,
+        "enableDeformedMessages": false,
+        "startDelayTime": "",
+        "server": "b7c8d9e0f1a20001",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "x": 210,
+        "y": 240,
+        "wires": [
+            [
+                "d1e2f3a4b5c60002"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "d1e2f3a4b5c60002",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Decodare L1/SOC monofazat",
+        "func": "const r = Array.isArray(msg.payload) ? msg.payload : msg.payload?.data;\nif (!Array.isArray(r) || r.length < 7) {\n    node.warn(\"Răspuns ATMOCE incomplet pentru blocul 60089\");\n    return null;\n}\n\nfunction i16(v) {\n    v &= 0xffff;\n    return v > 0x7fff ? v - 0x10000 : v;\n}\n\n// Se citesc 7 registre deoarece SOC este la 60095,\n// dar pentru instalația monofazată sunt afișate numai L1 și SOC.\nreturn [\n    {payload: r[0] / 10},\n    {payload: i16(r[1]) / 100},\n    {payload: r[6]}\n];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 510,
+        "y": 240,
+        "wires": [
+            [
+                "u200000000000001"
+            ],
+            [
+                "u200000000000002"
+            ],
+            [
+                "u200000000000007"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60003",
+        "type": "modbus-read",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Contoare energie 60160-60189",
+        "topic": "atmoce/energy",
+        "showStatusActivities": false,
+        "logIOActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "60160",
+        "quantity": "30",
+        "rate": "10",
+        "rateUnit": "s",
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "server": "b7c8d9e0f1a20001",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "x": 220,
+        "y": 360,
+        "wires": [
+            [
+                "d1e2f3a4b5c60003"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "d1e2f3a4b5c60003",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Decodare contoare energie",
+        "func": "const r = Array.isArray(msg.payload) ? msg.payload : msg.payload?.data;\nif (!Array.isArray(r) || r.length < 30) {\n    node.warn(\"Răspuns ATMOCE incomplet pentru blocul 60160\");\n    return null;\n}\n\nfunction u32(i) {\n    return ((r[i] & 0xffff) * 65536) + (r[i + 1] & 0xffff);\n}\nfunction u64(i) {\n    return (BigInt(r[i] & 0xffff) << 48n) |\n           (BigInt(r[i + 1] & 0xffff) << 32n) |\n           (BigInt(r[i + 2] & 0xffff) << 16n) |\n            BigInt(r[i + 3] & 0xffff);\n}\nfunction kwh32(i) { return u32(i) / 100; }\nfunction kwh64(i) { return Number(u64(i)) / 100; }\n\nreturn [\n    {payload: kwh64(0)},\n    {payload: kwh32(4)},\n    {payload: kwh64(6)},\n    {payload: kwh32(10)},\n    {payload: kwh64(12)},\n    {payload: kwh32(16)},\n    {payload: kwh64(18)},\n    {payload: kwh32(22)},\n    {payload: kwh64(24)},\n    {payload: kwh32(28)}\n];",
+        "outputs": 10,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 360,
+        "wires": [
+            [
+                "u300000000000001"
+            ],
+            [
+                "u300000000000002"
+            ],
+            [
+                "u300000000000003"
+            ],
+            [
+                "u300000000000004"
+            ],
+            [
+                "u300000000000005"
+            ],
+            [
+                "u300000000000006"
+            ],
+            [
+                "u300000000000007"
+            ],
+            [
+                "u300000000000008"
+            ],
+            [
+                "u300000000000009"
+            ],
+            [
+                "u300000000000010"
+            ]
+        ]
+    },
+    {
+        "id": "a1b2c3d4e5f60004",
+        "type": "modbus-read",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Limite baterie 60200-60203",
+        "topic": "atmoce/limits",
+        "showStatusActivities": false,
+        "logIOActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "60200",
+        "quantity": "4",
+        "rate": "30",
+        "rateUnit": "s",
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "server": "b7c8d9e0f1a20001",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "x": 210,
+        "y": 480,
+        "wires": [
+            [
+                "d1e2f3a4b5c60004"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "d1e2f3a4b5c60004",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Decodare limite baterie",
+        "func": "const r = Array.isArray(msg.payload) ? msg.payload : msg.payload?.data;\nif (!Array.isArray(r) || r.length < 4) return null;\nfunction u32(i) {\n    return ((r[i] & 0xffff) * 65536) + (r[i + 1] & 0xffff);\n}\n// Multiplicator ATMOCE: 100; rezultatul de mai jos este în kW.\nreturn [\n    {payload: u32(0) / 100},\n    {payload: u32(2) / 100}\n];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 480,
+        "wires": [
+            [
+                "u400000000000001"
+            ],
+            [
+                "u400000000000002"
+            ]
+        ]
+    },
+    {
+        "id": "e1f2a3b4c5d60001",
+        "type": "catch",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Erori Modbus ATMOCE",
+        "scope": [
+            "a1b2c3d4e5f60001",
+            "a1b2c3d4e5f60002",
+            "a1b2c3d4e5f60003",
+            "a1b2c3d4e5f60004"
+        ],
+        "uncaught": false,
+        "x": 210,
+        "y": 580,
+        "wires": [
+            [
+                "e1f2a3b4c5d60002"
+            ]
+        ]
+    },
+    {
+        "id": "e1f2a3b4c5d60002",
+        "type": "function",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Mesaj eroare comunicație",
+        "func": "const detail = msg.error?.message || msg.error || msg.payload || \"eroare necunoscută\";\nconst text = `Eroare Modbus: ${detail}`;\nreturn [{payload: text}, {payload: text, topic: \"ATMOCE Modbus\"}];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 580,
+        "wires": [
+            [
+                "u100000000000008"
+            ],
+            [
+                "e1f2a3b4c5d60003"
+            ]
+        ]
+    },
+    {
+        "id": "e1f2a3b4c5d60003",
+        "type": "debug",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Jurnal erori ATMOCE",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 760,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "u100000000000001",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g100000000000001",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "name": "Putere PV",
+        "label": "Producție PV",
+        "format": "{{msg.payload | number:0}} W",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "u100000000000002",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g100000000000001",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "name": "Putere baterie",
+        "label": "Putere baterie",
+        "format": "{{msg.payload | number:0}} W",
+        "layout": "row-spread",
+        "className": "",
+        "x": 880,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "u100000000000003",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g100000000000001",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "name": "Putere rețea",
+        "label": "Putere rețea",
+        "format": "{{msg.payload | number:0}} W",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "u100000000000009",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g100000000000001",
+        "order": 4,
+        "width": 3,
+        "height": 1,
+        "name": "Consum instantaneu casă",
+        "label": "Consum casă",
+        "format": "{{msg.payload | number:2}} kW",
+        "layout": "row-spread",
+        "className": "",
+        "x": 890,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "u100000000000004",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 1,
+        "width": 4,
+        "height": 1,
+        "name": "Stare stație",
+        "label": "Stație",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "u100000000000005",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 2,
+        "width": 4,
+        "height": 1,
+        "name": "Stare baterie",
+        "label": "Baterie",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "u100000000000006",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 3,
+        "width": 4,
+        "height": 1,
+        "name": "Mod operare",
+        "label": "Mod baterie",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 870,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "u100000000000007",
+        "type": "ui_chart",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Grafic puteri",
+        "group": "g100000000000001",
+        "order": 5,
+        "width": 12,
+        "height": 6,
+        "label": "Puteri instantanee",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "Aștept date de la gateway...",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": "30",
+        "removeOlderPoints": "",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#f6c344",
+            "#3f7cac",
+            "#d1495b",
+            "#2f7d32",
+            "#8e44ad",
+            "#607d8b"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 870,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "u100000000000008",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 4,
+        "width": 12,
+        "height": 1,
+        "name": "Ultima comunicație",
+        "label": "Ultima comunicație",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 890,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "u200000000000001",
+        "type": "ui_gauge",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Tensiune L1",
+        "group": "g200000000000001",
+        "order": 1,
+        "width": 4,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Tensiune L1",
+        "label": "V",
+        "format": "{{value | number:1}}",
+        "min": 180,
+        "max": "260",
+        "colors": [
+            "#d1495b",
+            "#2f7d32",
+            "#d1495b"
+        ],
+        "seg1": "207",
+        "seg2": "253",
+        "diff": false,
+        "className": "",
+        "x": 1090,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "u200000000000002",
+        "type": "ui_gauge",
+        "z": "f0a7c2d91e4b6301",
+        "name": "Curent L1",
+        "group": "g200000000000001",
+        "order": 2,
+        "width": 4,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Curent L1",
+        "label": "A",
+        "format": "{{value | number:2}}",
+        "min": -100,
+        "max": "100",
+        "colors": [
+            "#d1495b",
+            "#2f7d32",
+            "#d1495b"
+        ],
+        "seg1": "-80",
+        "seg2": "80",
+        "diff": false,
+        "className": "",
+        "x": 1090,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "u200000000000007",
+        "type": "ui_gauge",
+        "z": "f0a7c2d91e4b6301",
+        "name": "SOC baterie",
+        "group": "g200000000000001",
+        "order": 3,
+        "width": 4,
+        "height": 4,
+        "gtype": "donut",
+        "title": "SOC baterie",
+        "label": "%",
+        "format": "{{value | number:0}}",
+        "min": 0,
+        "max": "100",
+        "colors": [
+            "#d1495b",
+            "#f6c344",
+            "#2f7d32"
+        ],
+        "seg1": "20",
+        "seg2": "50",
+        "diff": false,
+        "className": "",
+        "x": 1090,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "u300000000000001",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "name": "PV total",
+        "label": "PV total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "u300000000000002",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "name": "PV zilnic",
+        "label": "PV astăzi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "u300000000000003",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "name": "Baterie încărcată total",
+        "label": "Încărcare baterie total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1350,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "u300000000000004",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 4,
+        "width": 6,
+        "height": 1,
+        "name": "Baterie încărcată azi",
+        "label": "Încărcare baterie azi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1340,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "u300000000000005",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 5,
+        "width": 6,
+        "height": 1,
+        "name": "Baterie descărcată total",
+        "label": "Descărcare baterie total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1350,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "u300000000000006",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 6,
+        "width": 6,
+        "height": 1,
+        "name": "Baterie descărcată azi",
+        "label": "Descărcare baterie azi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1340,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "u300000000000007",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 7,
+        "width": 6,
+        "height": 1,
+        "name": "Export total",
+        "label": "Export total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "u300000000000008",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 8,
+        "width": 6,
+        "height": 1,
+        "name": "Export azi",
+        "label": "Export astăzi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "u300000000000009",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 9,
+        "width": 6,
+        "height": 1,
+        "name": "Import total",
+        "label": "Import total",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "u300000000000010",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g300000000000001",
+        "order": 10,
+        "width": 6,
+        "height": 1,
+        "name": "Import azi",
+        "label": "Import astăzi",
+        "format": "{{msg.payload | number:2}} kWh",
+        "layout": "row-spread",
+        "className": "",
+        "x": 1310,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "u400000000000001",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 5,
+        "width": 6,
+        "height": 1,
+        "name": "Limită încărcare",
+        "label": "Limită încărcare",
+        "format": "{{msg.payload | number:2}} kW",
+        "layout": "row-spread",
+        "className": "",
+        "x": 880,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "u400000000000002",
+        "type": "ui_text",
+        "z": "f0a7c2d91e4b6301",
+        "group": "g400000000000001",
+        "order": 6,
+        "width": 6,
+        "height": 1,
+        "name": "Limită descărcare",
+        "label": "Limită descărcare",
+        "format": "{{msg.payload | number:2}} kW",
+        "layout": "row-spread",
+        "className": "",
+        "x": 880,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "b7c8d9e0f1a20001",
+        "type": "modbus-client",
+        "name": "ATMOCE Gateway (SCHIMBĂ IP)",
+        "clienttype": "tcp",
+        "bufferCommands": true,
+        "stateLogEnabled": false,
+        "queueLogEnabled": false,
+        "failureLogEnabled": true,
+        "tcpHost": "10.10.1.3",
+        "tcpPort": "502",
+        "tcpType": "DEFAULT",
+        "serialPort": "/dev/ttyUSB0",
+        "serialType": "RTU-BUFFERD",
+        "serialBaudrate": "9600",
+        "serialDatabits": "8",
+        "serialStopbits": "1",
+        "serialParity": "none",
+        "serialConnectionDelay": "100",
+        "serialAsciiResponseStartDelimiter": "0x3A",
+        "unit_id": 1,
+        "commandDelay": 1,
+        "clientTimeout": 1500,
+        "reconnectOnTimeout": true,
+        "reconnectTimeout": 2000,
+        "parallelUnitIdsAllowed": true,
+        "showErrors": false,
+        "showWarnings": true,
+        "showLogs": true
+    },
+    {
+        "id": "g100000000000001",
+        "type": "ui_group",
+        "name": "Flux energie",
+        "tab": "t100000000000001",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "g400000000000001",
+        "type": "ui_group",
+        "name": "Stare sistem",
+        "tab": "t100000000000001",
+        "order": 4,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "g200000000000001",
+        "type": "ui_group",
+        "name": "Rețea și baterie",
+        "tab": "t100000000000001",
+        "order": 2,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "g300000000000001",
+        "type": "ui_group",
+        "name": "Energie",
+        "tab": "t100000000000001",
+        "order": 3,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "t100000000000001",
+        "type": "ui_tab",
+        "name": "ATMOCE PV",
+        "icon": "wb_sunny",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "b5cb0fc5f6965db5",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-modbus": "5.50.0",
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]
